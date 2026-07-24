@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+
+port=$1
+
+for thing in $@; do
+  if [[ "$thing" == "$port" ]]; then
+    continue 
+  fi
+  curl "localhost:$port$thing"
+done
