@@ -1,10 +1,21 @@
 #!/usr/bin/env bash
 
-port=$1
+method=$1
+port=$2
 
-for thing in $@; do
-  if [[ "$thing" == "$port" ]]; then
-    continue 
-  fi
-  curl "localhost:$port$thing"
+shift 2
+
+for thing in "$@"; do
+  case "$method" in
+    GET)
+      curl "localhost:$port$thing"
+      ;;
+    POST)
+      curl 'POST' -v "localhost:$port$thing" \
+      -H 'accept: application/json' \
+      -H 'Content-Type: application/json' \
+      -d "$(jq -n --arg fn "$2" --arg ln "$3" '{"first_name": $fn, "last_name": $ln}')"
+      break 
+      ;;
+  esac
 done
