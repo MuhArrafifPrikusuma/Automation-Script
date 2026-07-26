@@ -11,14 +11,14 @@ for thing in "$@"; do
       curl "localhost:$port$thing"
       ;;
     POST)
-      curl ''$method'' -v "localhost:$port$thing" \
+      curl 'POST' -v "localhost:$port$thing" \
       -H 'accept: application/json' \
       -H 'Content-Type: application/json' \
       -d "$(jq -n --arg fn "$2" --arg ln "$3" '{"first_name": $fn, "last_name": $ln}')"
       break 
       ;;
     PUT)
-      curl -X $method "localhost:$port$thing" \
+      curl -X PUT "localhost:$port$thing" \
       -H 'accept: application/json' \
       -H 'Content-Type: application/json' \
       -d "$(jq -n --arg fn "$2" --arg ln "$3" '{"first_name": $fn, "last_name": $ln}')"
