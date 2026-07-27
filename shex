@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+
+if [[ $1 == "-ascii" ]]; then
+  shift 1
+  for arg in $@; do
+    hex_val=$(printf '%02x' "'$arg")
+    echo "$hex_val"
+  done
+  exit 
+fi
+
+if [[ $1 == "-str" ]]; then
+  shift
+  echo "$@" | sed 's/0x//g' | tr -d ' ' | xxd -r -p; echo ""
+  exit 
+fi
+
+for arg in $@; do
+  echo $(($arg))
+done
