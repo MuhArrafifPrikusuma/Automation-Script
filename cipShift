@@ -1,0 +1,46 @@
+#!/usr/bin/env bash
+
+# need atleast 2 arg at most 2 arg
+if [ $# -lt 1 ]; then
+    echo "Usage: $0 \"Your Text"\"
+    exit 1
+fi
+
+TEXT=$1
+
+for SHIFT in {1..25}; do
+    # clear on every iteration
+    RESULT=""
+    
+    # Normalize the shift value
+    CURRENT_SHIFT=$(( SHIFT % 26 ))
+
+    # loop range of TEXT
+    for (( i=0; i<${#TEXT}; i++ )); do
+        # extract each char
+        CHAR="${TEXT:$i:1}"
+        
+        # check whether char is uppercase 
+        if [[ "$CHAR" =~ [A-Z] ]]; then
+            printf -v ASCII "%d" "'$CHAR"
+            # use module to shift it by the current shift
+            NEW_ASCII=$(( (ASCII - 65 + CURRENT_SHIFT) % 26 + 65 ))
+            printf -v NEW_CHAR "\\$(printf '%03o' "$NEW_ASCII")"
+            RESULT+="$NEW_CHAR"
+            
+        # check lower case
+        elif [[ "$CHAR" =~ [a-z] ]]; then
+            printf -v ASCII "%d" "'$CHAR"
+            # use module to shift it by the current shift
+            NEW_ASCII=$(( (ASCII - 97 + CURRENT_SHIFT) % 26 + 97 ))
+            printf -v NEW_CHAR "\\$(printf '%03o' "$NEW_ASCII")"
+            RESULT+="$NEW_CHAR"
+            
+        else # else
+            RESULT+="$CHAR"
+        fi
+    done
+    
+    # 3. Print each shift on its own clear line
+    printf "Shift %02d: %s\n" "$SHIFT" "$RESULT"
+done
