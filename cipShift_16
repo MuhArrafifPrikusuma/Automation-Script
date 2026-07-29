@@ -1,0 +1,65 @@
+#!/usr/bin/env bash
+
+# Ciphertext from the challenge
+ciphertext=$1
+
+ALPHABET="abcdefghijklmnop"
+LOWERCASE_OFFSET=97 # ASCII value for 'a'
+
+echo "<<- Brute-forcing possible flags ->>"
+echo ""
+
+# Loop through all 16 possible single-character keys ('a' through 'p')
+for (( k_idx=0; k_idx<16; k_idx++ )); do
+    key_char="${ALPHABET:$k_idx:1}"
+    
+    # 1. Reverse the Shift cipher
+    b16=""
+    for (( i=0; i<${#ciphertext}; i++ )); do
+        # takes 1 char assign to c
+        c="${ciphertext:$i:1}"
+        
+        # Convert chars to 0-15 integer index
+        printf -v dec "%d" "'$c"
+        c_idx=$((dec - LOWERCASE_OFFSET))
+        
+        # Unshift: (c_idx - k_idx) mod 16
+        unshifted_idx=$(( (c_idx - k_idx + 16) % 16 ))
+        b16+="${ALPHABET:$unshifted_idx:1}"
+    done
+
+    # 2. Decode the Base16 pairs into ASCII characters
+    decoded_text=""
+    valid_ascii=1
+
+    for (( i=0; i<${#b16}; i+=2 )); do
+        # Loop through 2 at once since it was split
+        high_char="${b16:$i:1}"
+        low_char="${b16:${i}+1:1}"
+
+        # Get 4bits index (0-15)
+        printf -v high "%d" "'$high_char"
+        printf -v low "%d" "'$low_char"
+        
+        high_val=$((high - LOWERCASE_OFFSET))
+        low_val=$((low - LOWERCASE_OFFSET))
+
+        # shift high by 4 so low can fill the empty bits
+        byte_val=$(( (high_val << 4) | low_val ))
+
+        # Convert back to character
+        printf -v ascii_char "\\$(printf '%03o' "$byte_val")"
+        
+        # if is too low or too big then is not valid
+        if [[ $byte_val -lt 32 || $byte_val -gt 126 ]]; then
+            valid_ascii=0
+        fi
+
+        decoded_text+="$ascii_char"
+    done
+
+    # only print valid ascii
+    if [[ $valid_ascii -eq 1 ]]; then
+        echo -e "Key [$key_char] -> picoCTF{$decoded_text}"
+    fi
+done
