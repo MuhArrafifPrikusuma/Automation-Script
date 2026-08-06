@@ -1,7 +1,10 @@
 #!/usr/bin/env bash
 
+flag=$1
+filename=$2
+
 itExist(){
-  if [[ -f $1 ]]; then
+  if [[ -f $2 ]]; then
   echo "File already exist... script exit safely"
     exit 1
 else
@@ -17,8 +20,8 @@ else
   fi
 }
 
-if [[ -n $1 ]];then 
- fileName=$1
+if [[ -n $2 ]];then 
+ fileName=$2
 else 
   # -p to prompt and -r to not let any \ escape
   read -pr "insert file name: "fileName
@@ -28,7 +31,15 @@ fi
 itExist "$fileName"
 
 if makeExec; then
+  if [[ $flag == "sh" ]]; then
   echo "#!/usr/bin/env bash" >> $fileName
+  else if [[ $flag == "py" ]]; then
+  echo "#!/usr/bin/env python3" >> $fileName
+   else
+      echo "Need a valid file flag"
+      exit 
+  fi
+  fi
   echo "$fileName successfully created"
 else
   echo "failed to create $fileName"

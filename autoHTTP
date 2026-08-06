@@ -1,26 +1,37 @@
 #!/usr/bin/env bash
 
 method=$1
-port=$2
+addr=$2
+port=$3
+type=$4
 
-shift 2
+shift 4
 
 for thing in "$@"; do
+  case "$addr" in
+    json)
+      type="application/json"
+      ;;
+    html)
+      type="text/html"
+      ;;
+    none)
+  esac
   case "$method" in
     GET)
-      curl "localhost:$port$thing"
+      curl "$addr:$port$thing"
       ;;
     POST)
-      curl 'POST' -v "localhost:$port$thing" \
-      -H 'accept: application/json' \
-      -H 'Content-Type: application/json' \
+      curl 'POST' -v "$addr:$port$thing" \
+      -H 'accept: '$type'' \
+      -H 'Content-Type: '$type'' \
       -d "$(jq -n --arg fn "$2" --arg ln "$3" '{"first_name": $fn, "last_name": $ln}')"
       break 
       ;;
     PUT)
-      curl -X PUT "localhost:$port$thing" \
-      -H 'accept: application/json' \
-      -H 'Content-Type: application/json' \
+      curl -X PUT "$addr:$port$thing" \
+      -H 'accept: '$type'' \
+      -H 'Content-Type: '$type'' \
       -d "$(jq -n --arg fn "$2" --arg ln "$3" '{"first_name": $fn, "last_name": $ln}')"
       break 
       ;;

@@ -1,0 +1,99 @@
+#!/usr/bin/env bash
+
+set -euo pipefail
+
+echo "=========================================="
+echo "    picoCTF: Mind your Ps and Qs Solver"
+echo "=========================================="
+
+read -p "Enter c (ciphertext): " c
+read -p "Enter n (modulus):    " n
+read -p "Enter e (exponent): " e
+
+# Strip whitespace and linebreaks from inputs
+c=$(echo "$c" | tr -d '[:space:]')
+n=$(echo "$n" | tr -d '[:space:]')
+e=$(echo "$e" | tr -d '[:space:]')
+
+python3 - <<EOF
+import json
+import sys
+import urllib.request
+
+c = int("$c")
+n = int("$n")
+e = int("$e")
+
+def print_flag(m_int, label):
+    byte_len = (m_int.bit_length() + 7) // 8
+    
+    # Big-Endian
+    b_big = m_int.to_bytes(byte_len, byteorder='big')
+    t_big = b_big.decode('utf-8', errors='replace')
+    
+    # Little-Endian
+    b_lit = m_int.to_bytes(byte_len, byteorder='little')
+    t_lit = b_lit.decode('utf-8', errors='replace')
+
+    print("\n" + "="*55)
+    print(f"[✔] SUCCESS! Decrypted via: {label}")
+    print("="*55)
+    print("[✔] BIG-ENDIAN (Standard Flag Order):")
+    print(f"    Hex  : {b_big.hex()}")
+    print(f"    Text : {t_big}")
+    print("="*55)
+    print("[✔] LITTLE-ENDIAN (Reversed Byte Order):")
+    print(f"    Hex  : {b_lit.hex()}")
+    print(f"    Text : {text_little if 'text_little' in locals() else t_lit}")
+    print("="*55)
+
+def integer_root(n, k):
+    """Calculates the exact k-th root of n using integer math."""
+    u, s = n, n + 1
+    while u < s:
+        s = u
+        t = (k - 1) * s + n // (s ** (k - 1))
+        u = t // k
+    return s
+
+# --- ATTACK 1: SMALL EXPONENT CUBE ROOT (m^e < n) ---
+print("\n[*] Checking for Small Exponent Attack (m^e < n)...")
+if e <= 17:
+    root = integer_root(c, e)
+    if pow(root, e) == c:
+        print_flag(root, f"Direct Integer {e}-th Root (c = m^{e})")
+        sys.exit(0)
+    else:
+        print("    [-] c is not a direct perfect root without modulus wrap.")
+
+# --- ATTACK 2: SMALL MULTIPLES ATTACK (c + k*n = m^e) ---
+print("[*] Checking for Small Modulus Multiples (c + k*n = m^e)...")
+if e <= 5:
+    for k in range(1, 10000):
+        val = c + k * n
+        root = integer_root(val, e)
+        if pow(root, e) == val:
+            print_flag(root, f"Low Modulus Multiple Root (e={e}, k={k})")
+            sys.exit(0)
+
+# --- ATTACK 3: FACTORDB FALLBACK ---
+print("[*] Querying FactorDB to factor N...")
+url = f"https://factordb.com/api?query={n}"
+try:
+    req = urllib.request.Request(url, headers={'User-Agent': 'Mozilla/5.0'})
+    with urllib.request.urlopen(req) as response:
+        data = json.loads(response.read().decode('utf-8'))
+    factors = data.get("factors", [])
+    if len(factors) >= 2:
+        p = int(factors[0][0])
+        q = int(factors[1][0])
+        phi = (p - 1) * (q - 1)
+        d = pow(e, -1, phi)
+        m = pow(c, d, n)
+        print_flag(m, "FactorDB Factored Modulus")
+        sys.exit(0)
+except Exception as err:
+    pass
+
+print("[-] All attack vectors failed.")
+EOF
